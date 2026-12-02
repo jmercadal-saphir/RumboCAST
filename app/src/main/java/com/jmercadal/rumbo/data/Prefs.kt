@@ -19,6 +19,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("track_invertido", false)
         set(value) = sp.edit { putBoolean("track_invertido", value) }
 
+    /** Mapa girando con la marcha (rumbo arriba) en vez de con el norte arriba. */
+    var headingUp: Boolean
+        get() = sp.getBoolean("rumbo_arriba", false)
+        set(value) = sp.edit { putBoolean("rumbo_arriba", value) }
+
     var askedLocationOnce: Boolean
         get() = sp.getBoolean("pedido_permiso_ubicacion", false)
         set(value) = sp.edit { putBoolean("pedido_permiso_ubicacion", value) }

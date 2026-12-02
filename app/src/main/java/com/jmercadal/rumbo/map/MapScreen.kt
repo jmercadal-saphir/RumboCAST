@@ -3,6 +3,7 @@ package com.jmercadal.rumbo.map
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
+import android.os.SystemClock
 import android.view.Gravity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,15 +16,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.LocationSearching
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.North
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.material3.AlertDialog
@@ -31,6 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -45,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -53,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -86,6 +90,9 @@ import org.maplibre.android.maps.Style
 /** Cómo se mueve el mapa con tu posición. */
 enum class FollowMode { FREE, NORTH_UP, HEADING_UP }
 
+/** Navegando, tras mover el mapa con el dedo, cuánto espera sin tocarlo para volver a seguirte. */
+private const val AUTO_RECENTER_MS = 15_000L
+
 @Composable
 fun MapScreen(
     hasLocationPermission: Boolean,
@@ -118,7 +125,16 @@ fun MapScreen(
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     var layer by remember { mutableStateOf(MapLayer.fromId(RideSession.prefs.layerId)) }
-    var follow by remember { mutableStateOf(FollowMode.NORTH_UP) }
+    // Orientación elegida para cuando el mapa te sigue (norte arriba o rumbo arriba).
+    var orientation by remember {
+        mutableStateOf(if (RideSession.prefs.headingUp) FollowMode.HEADING_UP else FollowMode.NORTH_UP)
+    }
+    var follow by remember { mutableStateOf(orientation) }
+    // Última vez que moviste el mapa con el dedo (null: no lo has movido desde que dejó de seguirte).
+    var gestureAt by remember { mutableStateOf<Long?>(null) }
+    // Alto del panel de abajo, para que la posición y los encuadres queden en la parte visible.
+    var panelPx by remember { mutableIntStateOf(0) }
+    val marginPx = dp(context, 12)
     var showLayers by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
     var trackingListenerAdded by remember { mutableStateOf(false) }
@@ -143,6 +159,11 @@ fun MapScreen(
             m.setMinZoomPreference(4.0)
             m.cameraPosition = CameraPosition.Builder().target(LatLng(40.2, -3.7)).zoom(5.6).build()
             m.addOnCameraIdleListener { MapViewport.update(m) }
+            m.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                    gestureAt = SystemClock.elapsedRealtime()
+                }
+            }
             map = m
         }
     }
@@ -185,7 +206,22 @@ fun MapScreen(
         if (lc.isLocationComponentActivated && lc.isLocationComponentEnabled) lc.forceLocationUpdate(l)
     }
 
-    LaunchedEffect(follow) { map?.let { applyFollow(it, follow) } }
+    LaunchedEffect(follow) {
+        if (follow != FollowMode.FREE) gestureAt = null
+        map?.let { applyFollow(it, follow) }
+    }
+
+    // Navegando, si has movido el mapa y no lo tocas en un rato, vuelve a seguirte solo (como Google Maps).
+    LaunchedEffect(follow, gestureAt, active != null, hasLocationPermission) {
+        if (follow != FollowMode.FREE || gestureAt == null || active == null || !hasLocationPermission) return@LaunchedEffect
+        delay(AUTO_RECENTER_MS)
+        follow = orientation
+    }
+
+    // La parte de abajo del mapa la tapa el panel: la cámara centra en lo que queda visible.
+    LaunchedEffect(map, panelPx) {
+        map?.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, panelPx.toDouble()))
+    }
 
     // Track y grabación encima del mapa.
     LaunchedEffect(style, active) { style?.let { MapOverlays.setTrack(it, active?.track) } }
@@ -198,6 +234,7 @@ fun MapScreen(
         if (t !== lastFitted) {
             lastFitted = t
             follow = FollowMode.FREE
+            gestureAt = null
             fitTrack(m, t)
         }
     }
@@ -214,24 +251,23 @@ fun MapScreen(
                 MapButton(Icons.Filled.ZoomOutMap, "Ver el track entero") {
                     map?.let {
                         follow = FollowMode.FREE
+                        gestureAt = null
                         fitTrack(it, a.track)
                     }
                 }
             }
-            val (icon, label) = when (follow) {
-                FollowMode.FREE -> Icons.Filled.LocationSearching to "Centrar en mi posición"
-                FollowMode.NORTH_UP -> Icons.Filled.MyLocation to "Centrado con el norte arriba. Pulsa para girar con la marcha"
-                FollowMode.HEADING_UP -> Icons.Filled.Navigation to "Girando con la marcha. Pulsa para norte arriba"
-            }
-            MapButton(icon, label, highlighted = follow != FollowMode.FREE) {
-                if (!hasLocationPermission) {
-                    onRequestPermission()
-                } else {
-                    follow = when (follow) {
-                        FollowMode.FREE -> FollowMode.NORTH_UP
-                        FollowMode.NORTH_UP -> FollowMode.HEADING_UP
-                        FollowMode.HEADING_UP -> FollowMode.NORTH_UP
-                    }
+            // Orientación del mapa: norte arriba o girando con la marcha.
+            val headingUp = orientation == FollowMode.HEADING_UP
+            MapButton(
+                icon = if (headingUp) Icons.Filled.Navigation else Icons.Filled.North,
+                description = if (headingUp) "Girando con la marcha. Pulsa para norte arriba" else "Norte arriba. Pulsa para girar con la marcha",
+            ) {
+                orientation = if (headingUp) FollowMode.NORTH_UP else FollowMode.HEADING_UP
+                RideSession.prefs.headingUp = !headingUp
+                if (follow != FollowMode.FREE) {
+                    follow = orientation
+                } else if (orientation == FollowMode.NORTH_UP) {
+                    map?.animateCamera(CameraUpdateFactory.bearingTo(0.0))
                 }
             }
         }
@@ -240,16 +276,36 @@ fun MapScreen(
             PermissionCard(onRequestPermission, Modifier.align(Alignment.TopCenter).padding(top = 76.dp, start = 16.dp, end = 80.dp))
         }
 
-        RidePanel(
-            nav = nav,
-            rec = rec,
-            location = location,
-            onStartRecording = {
-                if (hasLocationPermission) RideSession.startRecording() else onRequestPermission()
-            },
-            onStopRecording = { confirmStop = true },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
-        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(12.dp)
+                .widthIn(max = 560.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Como en Google Maps: solo aparece cuando has movido el mapa y ya no te sigue.
+            if (follow == FollowMode.FREE) {
+                ExtendedFloatingActionButton(
+                    text = { Text("Centrar", fontWeight = FontWeight.Bold) },
+                    icon = { Icon(Icons.Filled.Navigation, contentDescription = null) },
+                    onClick = { if (hasLocationPermission) follow = orientation else onRequestPermission() },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+            RidePanel(
+                nav = nav,
+                rec = rec,
+                location = location,
+                onStartRecording = {
+                    if (hasLocationPermission) RideSession.startRecording() else onRequestPermission()
+                },
+                onStopRecording = { confirmStop = true },
+                // Solo el panel (no el botón Centrar): si no, al aparecer el botón se movería el mapa.
+                modifier = Modifier.onSizeChanged { panelPx = it.height + marginPx },
+            )
+        }
     }
 
     if (showLayers) {
