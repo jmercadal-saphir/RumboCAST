@@ -16,7 +16,8 @@ enum class MapLayer(
     val id: String,
     val title: String,
     val subtitle: String,
-    private val styleAsset: String,
+    /** Ruta del estilo dentro de los assets. */
+    val styleAssetPath: String,
     val allowsOffline: Boolean,
     val maxZoom: Int,
 ) {
@@ -26,7 +27,7 @@ enum class MapLayer(
     OPENTOPOMAP("otm", "OpenTopoMap", "Topográfico mundial (solo con conexión)", "styles/opentopomap.json", false, 17),
     ;
 
-    val styleUri: String get() = "asset://$styleAsset"
+    val styleUri: String get() = "asset://$styleAssetPath"
 
     companion object {
         val DEFAULT = IGN_MTN

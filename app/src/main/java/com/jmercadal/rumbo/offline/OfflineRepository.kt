@@ -61,7 +61,7 @@ class OfflineRepository(private val context: Context) {
 
     fun downloadArea(name: String, layer: MapLayer, bounds: GeoBounds, minZoom: Int, maxZoom: Int) {
         val definition = OfflineTilePyramidRegionDefinition(
-            layer.styleUri,
+            offlineStyleUri(layer),
             LatLngBounds.from(bounds.north, bounds.east, bounds.south, bounds.west),
             minZoom.toDouble(),
             maxZoom.toDouble(),
@@ -85,7 +85,7 @@ class OfflineRepository(private val context: Context) {
             )
         }
         val definition = OfflineGeometryRegionDefinition(
-            layer.styleUri,
+            offlineStyleUri(layer),
             MultiPolygon.fromPolygons(polygons),
             minZoom.toDouble(),
             maxZoom.toDouble(),
@@ -117,6 +117,20 @@ class OfflineRepository(private val context: Context) {
                 _lastError.value = error
             }
         })
+    }
+
+    /**
+     * El descargador de MapLibre solo pide los estilos por HTTP: no entiende `asset://` ni `file://`
+     * (el mapa sí). Así que se mete el estilo en su base de datos con una URL que nunca se resuelve
+     * (dominio `.invalid`) y se le pasa esa URL. Las URL de las teselas son las mismas que usa el mapa,
+     * así que el mapa aprovecha las teselas descargadas aunque cargue el estilo desde los assets.
+     */
+    private fun offlineStyleUri(layer: MapLayer): String {
+        val url = "$OFFLINE_STYLE_BASE/${layer.id}.json"
+        val json = context.assets.open(layer.styleAssetPath).use { it.readBytes() }
+        val nowSeconds = System.currentTimeMillis() / 1000
+        manager.putResourceWithUrl(url, json, nowSeconds, nowSeconds + TEN_YEARS_SECONDS, "", false)
+        return url
     }
 
     private fun create(name: String, layer: MapLayer, definition: OfflineRegionDefinition) {
@@ -180,3 +194,7 @@ class OfflineRepository(private val context: Context) {
         _regions.value = _regions.value.map { if (it.id == id) change(it) else it }
     }
 }
+
+/** Base de las URL con que se guardan los estilos para el descargador (no se resuelve nunca). */
+private const val OFFLINE_STYLE_BASE = "https://estilos.rumbocast.invalid"
+private const val TEN_YEARS_SECONDS = 10L * 365 * 24 * 3600
