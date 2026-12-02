@@ -1,0 +1,18 @@
+{
+  "version": 8,
+  "name": "OpenTopoMap",
+  "sources": {
+    "base": {
+      "type": "raster",
+      "tiles": ["https://a.tile.opentopomap.org/{z}/{x}/{y}.png", "https://b.tile.opentopomap.org/{z}/{x}/{y}.png", "https://c.tile.opentopomap.org/{z}/{x}/{y}.png"],
+      "tileSize": 256,
+      "minzoom": 0,
+      "maxzoom": 17,
+      "attribution": "© OpenTopoMap (CC-BY-SA) · © colaboradores de OpenStreetMap"
+    }
+  },
+  "layers": [
+    { "id": "fondo", "type": "background", "paint": { "background-color": "#1b1f23" } },
+    { "id": "base", "type": "raster", "source": "base" }
+  ]
+}

@@ -1,0 +1,19 @@
+# Gradle / Android
+.gradle/
+.kotlin/
+build/
+captures/
+local.properties
+*.apk
+*.aab
+
+# Firma: nunca al repositorio
+keystore.properties
+*.jks
+*.keystore
+*.base64.txt
+
+# IDE
+.idea/
+*.iml
+.vscode/

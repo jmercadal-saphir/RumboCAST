@@ -1,0 +1,18 @@
+{
+  "version": 8,
+  "name": "IGN MTN",
+  "sources": {
+    "base": {
+      "type": "raster",
+      "tiles": ["https://www.ign.es/wmts/mapa-raster?service=WMTS&request=GetTile&version=1.0.0&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}&format=image/jpeg&layer=MTN"],
+      "tileSize": 256,
+      "minzoom": 0,
+      "maxzoom": 17,
+      "attribution": "© Instituto Geográfico Nacional (CC BY 4.0)"
+    }
+  },
+  "layers": [
+    { "id": "fondo", "type": "background", "paint": { "background-color": "#1b1f23" } },
+    { "id": "base", "type": "raster", "source": "base" }
+  ]
+}
