@@ -109,7 +109,6 @@ fun OfflineScreen(snackbar: SnackbarHostState, modifier: Modifier = Modifier) {
                             FilterChip(
                                 selected = area == Area.CORRIDOR,
                                 onClick = { area = Area.CORRIDOR },
-                                enabled = active != null,
                                 label = { Text("Alrededor del track") },
                             )
                             FilterChip(
@@ -120,7 +119,7 @@ fun OfflineScreen(snackbar: SnackbarHostState, modifier: Modifier = Modifier) {
                         }
                         when (area) {
                             Area.CORRIDOR -> if (active == null) {
-                                Hint("Elige antes un track en la pestaña Tracks.")
+                                Hint("Primero pulsa Seguir en un track de la pestaña Tracks.")
                             } else {
                                 Label("Ancho del pasillo")
                                 ChipRow {
