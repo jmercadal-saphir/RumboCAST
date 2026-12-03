@@ -10,6 +10,7 @@ import com.jmercadal.rumbo.core.Track
 import com.jmercadal.rumbo.core.TrackFollower
 import com.jmercadal.rumbo.data.Prefs
 import com.jmercadal.rumbo.data.TrackStore
+import com.jmercadal.rumbo.grupo.GroupManager
 import com.jmercadal.rumbo.offline.OfflineRepository
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** El track que se está siguiendo, ya en el sentido elegido. */
 data class ActiveTrack(val file: File?, val track: Track, val reversed: Boolean)
@@ -48,6 +50,10 @@ object RideSession {
         private set
     lateinit var recorder: Recorder
         private set
+
+    /** Ruta en grupo: compañeros en el mapa. */
+    lateinit var group: GroupManager
+        private set
     val offline: OfflineRepository by lazy { OfflineRepository(appContext) }
 
     private lateinit var alerts: Alerts
@@ -71,12 +77,14 @@ object RideSession {
         tracks = TrackStore(appContext)
         recorder = Recorder(File(appContext.filesDir, "grabacion"))
         alerts = Alerts(appContext)
+        group = GroupManager(myId = prefs.riderId)
         restoreActiveTrack()
+        prefs.groupCode?.let { group.join(it, prefs.riderName) }
     }
 
     /** Si hay que seguir recibiendo la posición con la app en segundo plano. */
     val needsLocationInBackground: Boolean
-        get() = recorder.state.value.isRecording || _activeTrack.value != null
+        get() = recorder.state.value.isRecording || _activeTrack.value != null || group.state.value != null
 
     fun onLocation(location: Location) {
         _location.value = location
@@ -91,6 +99,7 @@ object RideSession {
             accuracyMeters = if (location.hasAccuracy()) location.accuracy else null,
             speedMps = if (location.hasSpeed()) location.speed else null,
         )
+        sendToGroup(location)
         updateNav(p)
     }
 
@@ -109,6 +118,27 @@ object RideSession {
         _nav.value = null
         prefs.activeTrackPath = null
         prefs.activeTrackReversed = false
+    }
+
+    /** Entra en un grupo y lo recuerda para la próxima vez. */
+    fun joinGroup(code: String, name: String) {
+        prefs.groupCode = code
+        prefs.riderName = name.trim()
+        group.join(code, name)
+        _location.value?.let(::sendToGroup)
+    }
+
+    fun leaveGroup() {
+        prefs.groupCode = null
+        group.leave()
+    }
+
+    private fun sendToGroup(location: Location) {
+        group.updateMyPosition(
+            GeoPoint(location.latitude, location.longitude),
+            speedKmh = if (location.hasSpeed()) (location.speed * 3.6f).roundToInt() else null,
+            bearing = if (location.hasBearing()) location.bearing.roundToInt() else null,
+        )
     }
 
     fun startRecording() = recorder.start()

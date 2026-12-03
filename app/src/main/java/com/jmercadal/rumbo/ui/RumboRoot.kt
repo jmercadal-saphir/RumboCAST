@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.Icon
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.jmercadal.rumbo.grupo.GroupScreen
 import com.jmercadal.rumbo.map.MapScreen
 import com.jmercadal.rumbo.offline.OfflineScreen
 import com.jmercadal.rumbo.tracks.TracksScreen
@@ -26,6 +28,7 @@ import com.jmercadal.rumbo.tracks.TracksScreen
 enum class Tab(val label: String, val icon: ImageVector) {
     MAP("Mapa", Icons.Filled.Map),
     TRACKS("Tracks", Icons.Filled.Route),
+    GROUP("Grupo", Icons.Filled.Groups),
     OFFLINE("Offline", Icons.Filled.CloudDownload),
 }
 
@@ -59,6 +62,7 @@ fun RumboRoot(
             MapScreen(hasLocationPermission, onRequestPermission, snackbar)
             when (tab) {
                 Tab.TRACKS -> TracksScreen(snackbar, onFollow = { onTab(Tab.MAP) })
+                Tab.GROUP -> GroupScreen(snackbar, onShowMap = { onTab(Tab.MAP) })
                 Tab.OFFLINE -> OfflineScreen(snackbar)
                 Tab.MAP -> Unit
             }

@@ -58,10 +58,11 @@ class RideService : Service() {
         super.onCreate()
         fused = LocationServices.getFusedLocationProviderClient(this)
         scope.launch {
-            combine(RideSession.recorder.state, RideSession.nav) { rec, nav ->
+            combine(RideSession.recorder.state, RideSession.nav, RideSession.group.state) { rec, nav, group ->
                 buildList {
                     if (rec.isRecording) add("Grabando · ${Format.distance(rec.distanceMeters)}")
                     if (nav != null) add(if (nav.isOffTrack) "Fuera del track" else "Faltan ${Format.distance(nav.remainingMeters)}")
+                    if (group != null) add(Format.groupSummary(group.members.size, group.isConnected))
                 }.joinToString("  ·  ").ifEmpty { "Ubicación activa" }
             }.distinctUntilChanged().conflate().collect { text ->
                 lastText = text

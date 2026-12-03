@@ -2,6 +2,7 @@ package com.jmercadal.rumbo.data
 
 import android.content.Context
 import androidx.core.content.edit
+import java.util.UUID
 
 /** Ajustes que se recuerdan entre usos. */
 class Prefs(context: Context) {
@@ -23,6 +24,22 @@ class Prefs(context: Context) {
     var headingUp: Boolean
         get() = sp.getBoolean("rumbo_arriba", false)
         set(value) = sp.edit { putBoolean("rumbo_arriba", value) }
+
+    /** Grupo en el que estás (para volver a entrar solo al abrir la app). */
+    var groupCode: String?
+        get() = sp.getString("grupo_codigo", null)
+        set(value) = sp.edit { putString("grupo_codigo", value) }
+
+    /** Tu nombre en los grupos. */
+    var riderName: String
+        get() = sp.getString("nombre_piloto", "").orEmpty()
+        set(value) = sp.edit { putString("nombre_piloto", value) }
+
+    /** Identificador aleatorio de este móvil en los grupos (no sale nada personal). */
+    val riderId: String
+        get() = sp.getString("id_piloto", null) ?: UUID.randomUUID().toString().replace("-", "").take(16).also {
+            sp.edit { putString("id_piloto", it) }
+        }
 
     var askedLocationOnce: Boolean
         get() = sp.getBoolean("pedido_permiso_ubicacion", false)

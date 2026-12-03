@@ -8,11 +8,12 @@ Solo Android. Se instala una vez y funciona para siempre: no caduca como las app
 
 | Función | Detalle |
 |---|---|
-| Mapa | Topográfico IGN (MTN25/50), Callejero IGN, Ortofoto PNOA y OpenTopoMap. Tu posición con flecha de rumbo; modo *centrado norte arriba* o *girando con la marcha*. |
+| Mapa | Topográfico IGN (MTN25/50), Callejero IGN, Ortofoto PNOA y OpenTopoMap. Tu posición con flecha de rumbo, con el norte arriba o girando con la marcha. Si mueves el mapa aparece **Centrar** (como en Google Maps) y, navegando, vuelve a centrarse solo a los 15 s. |
 | Tracks GPX | Importar desde la app, o abrir un `.gpx` desde el gestor de archivos, WhatsApp o el correo. Lista con distancia y desnivel; compartir y borrar. |
 | Navegación | Seguir un track (o al revés): distancia hecha y restante, barra de progreso, **aviso con vibración y pitido al salirte** (> 60 m) y al volver. Pantalla siempre encendida. |
 | Mapas offline | Descargar el **pasillo alrededor del track** (1–10 km de ancho) o la zona visible, eligiendo capa IGN y detalle. Calcula antes cuántas teselas y MB son. |
 | Grabar ruta | Graba en segundo plano (con pantalla apagada) y guarda como GPX en Tracks. Si Android cierra la app, la grabación se recupera. |
+| Ruta en grupo | Crea un grupo o únete con su código (o su QR) y ves a tus compañeros en el mapa, cada uno con su color y su nombre, con distancia y velocidad. Si alguien se queda sin cobertura sale en gris donde se le vio por última vez. Las posiciones van **cifradas de extremo a extremo** (AES-GCM con una clave sacada del código del grupo) por dos servidores MQTT públicos a la vez. |
 
 ## Instalar en el móvil
 
@@ -46,13 +47,15 @@ app/src/main/java/com/jmercadal/rumbo/
 ├── ride/      ← estado de la ruta, servicio de GPS en segundo plano, grabación, avisos
 ├── map/       ← pantalla del mapa (MapLibre), capas y dibujo del track
 ├── offline/   ← descargas de mapas y cálculo de teselas
+├── grupo/     ← ruta en grupo: conexión MQTT, gestor del grupo y su pantalla (core/grupo: protocolo y cifrado, con tests)
 ├── tracks/    ← pantalla de tracks
 └── ui/        ← tema y navegación entre pestañas
 app/src/main/assets/styles/   ← estilos de mapa (una fuente ráster cada uno)
 app/src/test/                 ← tests de la lógica (JUnit)
+simulador/                    ← compañeros de grupo simulados para probar sin varios móviles
 ```
 
-Tecnología: Kotlin, Jetpack Compose (Material 3), [MapLibre Native](https://maplibre.org/) para el mapa y los mapas offline, y Fused Location Provider de Google Play Services para el GPS.
+Tecnología: Kotlin, Jetpack Compose (Material 3), [MapLibre Native](https://maplibre.org/) para el mapa y los mapas offline, Fused Location Provider de Google Play Services para el GPS, [Eclipse Paho](https://eclipse.dev/paho/) para MQTT, ZXing para el QR y el lector de códigos de Google Play Services para escanearlo.
 
 ## Mapas y licencias
 
@@ -64,6 +67,16 @@ Tecnología: Kotlin, Jetpack Compose (Material 3), [MapLibre Native](https://map
 | OpenTopoMap | `tile.opentopomap.org` — CC-BY-SA, datos © OpenStreetMap | **No**: su política prohíbe descargas masivas |
 
 Las capas del IGN solo cubren España.
+
+## Probar el grupo sin varios móviles
+
+El simulador mete en un grupo a varios pilotos de mentira que recorren un GPX (uno se queda sin cobertura a mitad). Usa el mismo código de protocolo y conexión que la app:
+
+```powershell
+.gradlew :simulador:run --args="K7PXM2QD C:uta	rack.gpx 4 1800"   # código, GPX, pilotos, segundos
+```
+
+Crea el grupo en el móvil o el emulador, pon su código y en unos segundos aparecen los compañeros.
 
 ## Pendiente
 

@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.North
@@ -69,6 +70,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jmercadal.rumbo.core.Format
+import com.jmercadal.rumbo.core.GeoBounds
+import com.jmercadal.rumbo.core.GeoPoint
 import com.jmercadal.rumbo.core.Track
 import com.jmercadal.rumbo.ride.NavState
 import com.jmercadal.rumbo.ride.Recorder
@@ -144,6 +147,7 @@ fun MapScreen(
     val active by RideSession.activeTrack.collectAsStateWithLifecycle()
     val nav by RideSession.nav.collectAsStateWithLifecycle()
     val rec by RideSession.recorder.state.collectAsStateWithLifecycle()
+    val group by RideSession.group.state.collectAsStateWithLifecycle()
 
     // Preparar el mapa una sola vez.
     LaunchedEffect(mapView) {
@@ -227,6 +231,28 @@ fun MapScreen(
     LaunchedEffect(style, active) { style?.let { MapOverlays.setTrack(it, active?.track) } }
     LaunchedEffect(style, rec.points.size) { style?.let { MapOverlays.setRecording(it, rec.points) } }
 
+    // Compañeros del grupo.
+    LaunchedEffect(style, group) {
+        val st = style ?: return@LaunchedEffect
+        val g = group
+        MapOverlays.setGroup(st, g?.members.orEmpty(), g?.updatedAtMillis ?: 0L, context.resources.displayMetrics.density)
+    }
+
+    // Órdenes de otras pantallas: «ver a este compañero», «ver a todos».
+    LaunchedEffect(map) {
+        val m = map ?: return@LaunchedEffect
+        MapCommands.commands.collect { cmd ->
+            follow = FollowMode.FREE
+            gestureAt = null
+            when (cmd) {
+                is MapCommands.Command.FocusOn -> m.animateCamera(
+                    CameraUpdateFactory.newLatLngZoom(LatLng(cmd.point.lat, cmd.point.lon), maxOf(m.cameraPosition.zoom, 14.0)),
+                )
+                is MapCommands.Command.ShowAll -> fitPoints(m, cmd.points)
+            }
+        }
+    }
+
     // Al elegir un track nuevo, encuadrarlo entero.
     LaunchedEffect(map, active) {
         val m = map ?: return@LaunchedEffect
@@ -247,6 +273,19 @@ fun MapScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MapButton(Icons.Filled.Layers, "Capas del mapa") { showLayers = true }
+            group?.let { g ->
+                MapButton(Icons.Filled.Groups, "Ver a todo el grupo") {
+                    map?.let { m ->
+                        val me = location?.let { GeoPoint(it.latitude, it.longitude) }
+                        val points = listOfNotNull(me) + g.members.mapNotNull { it.position }
+                        if (points.isNotEmpty()) {
+                            follow = FollowMode.FREE
+                            gestureAt = null
+                            fitPoints(m, points)
+                        }
+                    }
+                }
+            }
             active?.let { a ->
                 MapButton(Icons.Filled.ZoomOutMap, "Ver el track entero") {
                     map?.let {
@@ -373,6 +412,19 @@ private fun applyFollow(map: MapLibreMap, mode: FollowMode) {
         FollowMode.HEADING_UP -> lc.cameraMode = CameraMode.TRACKING_GPS
     }
     if (mode != FollowMode.FREE && map.cameraPosition.zoom < 13.0) lc.zoomWhileTracking(15.0)
+}
+
+/** Encuadra unos puntos (un compañero solo: lo centra sin acercar demasiado). */
+private fun fitPoints(map: MapLibreMap, points: List<GeoPoint>) {
+    if (points.size == 1) {
+        val p = points.single()
+        map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(p.lat, p.lon), maxOf(map.cameraPosition.zoom, 14.0)))
+        return
+    }
+    val b = GeoBounds.of(points) ?: return
+    val pad = 0.002
+    val bounds = LatLngBounds.from(b.north + pad, b.east + pad, b.south - pad, b.west - pad)
+    map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 160))
 }
 
 private fun fitTrack(map: MapLibreMap, track: Track) {

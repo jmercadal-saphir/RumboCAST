@@ -85,6 +85,9 @@ dependencies {
     implementation(libs.maplibre.android)
     implementation(libs.play.services.location)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.paho.mqtt)
+    implementation(libs.zxing.core)
+    implementation(libs.play.services.code.scanner)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)

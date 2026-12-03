@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "RumboCAST"
 include(":app")
+include(":simulador")

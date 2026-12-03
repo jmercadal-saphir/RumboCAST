@@ -28,4 +28,19 @@ object Format {
 
     /** Número con separador de miles: 12.345 */
     fun count(n: Long): String = String.format(es, "%,d", n)
+
+    /** «hace 12 s», «hace 3 min», «hace 2 h». */
+    fun ago(seconds: Long): String = when {
+        seconds < 60 -> "hace $seconds s"
+        seconds < 3600 -> "hace ${seconds / 60} min"
+        else -> "hace ${seconds / 3600} h"
+    }
+
+    /** Resumen de un grupo para la notificación: «Grupo · 3 compañeros». */
+    fun groupSummary(members: Int, connected: Boolean): String = when {
+        !connected -> "Grupo · sin conexión"
+        members == 0 -> "Grupo · esperando compañeros"
+        members == 1 -> "Grupo · 1 compañero"
+        else -> "Grupo · $members compañeros"
+    }
 }

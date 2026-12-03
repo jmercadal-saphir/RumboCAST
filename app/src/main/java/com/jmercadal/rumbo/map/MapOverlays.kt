@@ -2,7 +2,17 @@ package com.jmercadal.rumbo.map
 
 import com.jmercadal.rumbo.core.GeoPoint
 import com.jmercadal.rumbo.core.Track
+import com.jmercadal.rumbo.core.grupo.GroupMember
+import com.jmercadal.rumbo.grupo.GroupColors
+import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
+import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.iconImage
+import org.maplibre.android.style.layers.PropertyFactory.iconOffset
+import org.maplibre.android.style.layers.PropertyFactory.symbolSortKey
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
@@ -29,12 +39,14 @@ internal object MapOverlays {
     private const val SRC_END = "rumbo-fin"
     private const val SRC_WAYPOINTS = "rumbo-waypoints"
     private const val SRC_RECORDING = "rumbo-grabacion"
+    private const val SRC_GROUP = "rumbo-grupo"
+    private const val ICON_PREFIX = "grupo-"
 
     const val TRACK_COLOR = "#FF2FB3"
     const val RECORDING_COLOR = "#35C9D6"
 
     fun install(style: Style) {
-        listOf(SRC_TRACK, SRC_START, SRC_END, SRC_WAYPOINTS, SRC_RECORDING).forEach { id ->
+        listOf(SRC_TRACK, SRC_START, SRC_END, SRC_WAYPOINTS, SRC_RECORDING, SRC_GROUP).forEach { id ->
             if (style.getSource(id) == null) style.addSource(GeoJsonSource(id, empty()))
         }
         style.addLayer(
@@ -58,6 +70,37 @@ internal object MapOverlays {
         style.addLayer(circles("rumbo-waypoints-puntos", SRC_WAYPOINTS, "#FFD23F", 6f))
         style.addLayer(circles("rumbo-inicio-punto", SRC_START, "#2ECC71", 8f))
         style.addLayer(circles("rumbo-fin-punto", SRC_END, "#FF4D4D", 8f))
+        style.addLayer(
+            SymbolLayer("rumbo-grupo-miembros", SRC_GROUP).withProperties(
+                iconImage(get("icono")),
+                iconAllowOverlap(true),
+                iconIgnorePlacement(true),
+                iconAnchor(Property.ICON_ANCHOR_TOP),
+                iconOffset(arrayOf(0f, -GroupMarkers.CIRCLE_RADIUS_DP)),
+                symbolSortKey(get("orden")),
+            ),
+        )
+    }
+
+    /**
+     * Compañeros del grupo. Cada uno lleva su dibujo (color, inicial y nombre), que se
+     * añade al estilo la primera vez que hace falta y se reutiliza mientras no cambie.
+     */
+    fun setGroup(style: Style, members: List<GroupMember>, nowMillis: Long, density: Float) {
+        if (!style.isFullyLoaded) return
+        val features = members.mapNotNull { m ->
+            val p = m.position ?: return@mapNotNull null
+            val stale = m.isStale(nowMillis)
+            val color = if (stale) GroupColors.STALE else GroupColors.argb(m.colorIndex)
+            val icon = ICON_PREFIX + Integer.toHexString((m.id + m.name + color + stale).hashCode())
+            if (style.getImage(icon) == null) style.addImage(icon, GroupMarkers.bitmap(m.name, color, stale, density))
+            Feature.fromGeometry(point(p)).apply {
+                addStringProperty("icono", icon)
+                // Los que tienen señal, por encima de los que no.
+                addNumberProperty("orden", if (stale) 0 else 1)
+            }
+        }
+        source(style, SRC_GROUP)?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
     fun setTrack(style: Style, track: Track?) {
