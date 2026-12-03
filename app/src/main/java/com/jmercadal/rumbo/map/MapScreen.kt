@@ -133,7 +133,7 @@ fun MapScreen(
         mutableStateOf(if (RideSession.prefs.headingUp) FollowMode.HEADING_UP else FollowMode.NORTH_UP)
     }
     var follow by remember { mutableStateOf(orientation) }
-    // Última vez que moviste el mapa con el dedo (null: no lo has movido desde que dejó de seguirte).
+    // Última vez que moviste el mapa con el dedo o se encuadró algo (track, grupo...): null si te sigue.
     var gestureAt by remember { mutableStateOf<Long?>(null) }
     // Alto del panel de abajo, para que la posición y los encuadres queden en la parte visible.
     var panelPx by remember { mutableIntStateOf(0) }
@@ -215,7 +215,8 @@ fun MapScreen(
         map?.let { applyFollow(it, follow) }
     }
 
-    // Navegando, si has movido el mapa y no lo tocas en un rato, vuelve a seguirte solo (como Google Maps).
+    // Navegando, si has movido el mapa o encuadrado el track y no lo tocas en un rato, vuelve a seguirte
+    // solo (como Google Maps). Así, al pulsar Seguir ves el track entero y a los pocos segundos tu posición.
     LaunchedEffect(follow, gestureAt, active != null, hasLocationPermission) {
         if (follow != FollowMode.FREE || gestureAt == null || active == null || !hasLocationPermission) return@LaunchedEffect
         delay(AUTO_RECENTER_MS)
@@ -243,7 +244,7 @@ fun MapScreen(
         val m = map ?: return@LaunchedEffect
         MapCommands.commands.collect { cmd ->
             follow = FollowMode.FREE
-            gestureAt = null
+            gestureAt = SystemClock.elapsedRealtime()
             when (cmd) {
                 is MapCommands.Command.FocusOn -> m.animateCamera(
                     CameraUpdateFactory.newLatLngZoom(LatLng(cmd.point.lat, cmd.point.lon), maxOf(m.cameraPosition.zoom, 14.0)),
@@ -260,7 +261,7 @@ fun MapScreen(
         if (t !== lastFitted) {
             lastFitted = t
             follow = FollowMode.FREE
-            gestureAt = null
+            gestureAt = SystemClock.elapsedRealtime()
             fitTrack(m, t)
         }
     }
@@ -280,7 +281,7 @@ fun MapScreen(
                         val points = listOfNotNull(me) + g.members.mapNotNull { it.position }
                         if (points.isNotEmpty()) {
                             follow = FollowMode.FREE
-                            gestureAt = null
+                            gestureAt = SystemClock.elapsedRealtime()
                             fitPoints(m, points)
                         }
                     }
@@ -290,7 +291,7 @@ fun MapScreen(
                 MapButton(Icons.Filled.ZoomOutMap, "Ver el track entero") {
                     map?.let {
                         follow = FollowMode.FREE
-                        gestureAt = null
+                        gestureAt = SystemClock.elapsedRealtime()
                         fitTrack(it, a.track)
                     }
                 }
