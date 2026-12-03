@@ -224,8 +224,16 @@ fun MapScreen(
     }
 
     // La parte de abajo del mapa la tapa el panel: la cámara centra en lo que queda visible.
+    // El panel crece o encoge con el aviso de fuera del track o al grabar. Si te está siguiendo,
+    // el margen se cambia sin mover la cámara por código: eso haría que MapLibre dejara de seguirte.
     LaunchedEffect(map, panelPx) {
-        map?.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, panelPx.toDouble()))
+        val m = map ?: return@LaunchedEffect
+        val lc = m.locationComponent
+        if (lc.isLocationComponentActivated && lc.cameraMode != CameraMode.NONE) {
+            lc.paddingWhileTracking(doubleArrayOf(0.0, 0.0, 0.0, panelPx.toDouble()), 300)
+        } else {
+            m.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, panelPx.toDouble()))
+        }
     }
 
     // Track y grabación encima del mapa.
