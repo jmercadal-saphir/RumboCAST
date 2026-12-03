@@ -68,6 +68,21 @@ object TileMath {
         return boxes
     }
 
-    /** Tamaño medio aproximado de una tesela del IGN (JPEG/PNG 256 px). */
+    /**
+     * MapLibre trabaja con teselas de 512 px: para pintar el mapa a zoom z con teselas de 256 px
+     * (las del IGN y OpenTopoMap) usa las del nivel z + 1. Por eso una descarga offline hasta el
+     * zoom z del mapa baja teselas hasta el nivel z + 1, el que más pesa.
+     */
+    const val RASTER_ZOOM_OFFSET = 1
+
+    /** Teselas que bajará una descarga offline de un rectángulo entre dos zooms del mapa. */
+    fun downloadCount(bounds: GeoBounds, minZoom: Int, maxZoom: Int): Long =
+        count(bounds, minZoom + RASTER_ZOOM_OFFSET, maxZoom + RASTER_ZOOM_OFFSET)
+
+    /** Teselas que bajará una descarga offline de varios rectángulos entre dos zooms del mapa. */
+    fun downloadCount(boxes: List<GeoBounds>, minZoom: Int, maxZoom: Int): Long =
+        count(boxes, minZoom + RASTER_ZOOM_OFFSET, maxZoom + RASTER_ZOOM_OFFSET)
+
+    /** Tamaño medio aproximado de una tesela del IGN (JPEG/PNG 256 px; medido: unos 21 KB). */
     const val AVERAGE_TILE_BYTES = 25_000L
 }

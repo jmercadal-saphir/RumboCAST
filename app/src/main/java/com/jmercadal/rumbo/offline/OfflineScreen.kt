@@ -82,8 +82,8 @@ fun OfflineScreen(snackbar: SnackbarHostState, modifier: Modifier = Modifier) {
     }
     val tiles: Long? = remember(area, viewport, corridorBoxes, maxZoom) {
         when (area) {
-            Area.VIEWPORT -> viewport?.let { TileMath.count(it, MIN_ZOOM, maxZoom) }
-            Area.CORRIDOR -> corridorBoxes.takeIf { it.isNotEmpty() }?.let { TileMath.count(it, MIN_ZOOM, maxZoom) }
+            Area.VIEWPORT -> viewport?.let { TileMath.downloadCount(it, MIN_ZOOM, maxZoom) }
+            Area.CORRIDOR -> corridorBoxes.takeIf { it.isNotEmpty() }?.let { TileMath.downloadCount(it, MIN_ZOOM, maxZoom) }
         }
     }
 

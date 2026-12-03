@@ -30,6 +30,14 @@ class TileMathTest {
     }
 
     @Test
+    fun `una descarga hasta el zoom z baja teselas de 256 px hasta el nivel z + 1`() {
+        // Medido en el emulador: con detalle 15, MapLibre bajó las teselas de los niveles 9 a 16.
+        val b = GeoBounds(41.5, 41.4, 2.2, 2.0)
+        assertEquals(TileMath.count(b, 9, 16), TileMath.downloadCount(b, 8, 15))
+        assertEquals(TileMath.count(listOf(b), 9, 16), TileMath.downloadCount(listOf(b), 8, 15))
+    }
+
+    @Test
     fun `pasillo de un track`() {
         val track = Track("recto", (0..100).map { GeoPoint(40.0, -3.0 + it * 0.001) }) // ~8,5 km
         val boxes = TileMath.corridor(track, widthMeters = 2000.0)
