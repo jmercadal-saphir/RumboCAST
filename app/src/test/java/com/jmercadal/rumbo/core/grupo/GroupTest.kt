@@ -1,5 +1,6 @@
 package com.jmercadal.rumbo.core.grupo
 
+import com.jmercadal.rumbo.core.Format
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -163,5 +164,17 @@ class GroupRosterTest {
             assertTrue(c in 0 until GroupRoster.COLORS)
             assertEquals(c, GroupRoster.colorFor(id))
         }
+    }
+}
+
+class GroupSummaryTest {
+
+    @Test
+    fun `la notificación dice cuántos hay y cuántos se han quedado sin señal`() {
+        assertEquals("Grupo · sin conexión", Format.groupSummary(3, 1, connected = false))
+        assertEquals("Grupo · esperando compañeros", Format.groupSummary(0, 0, connected = true))
+        assertEquals("Grupo · 1 compañero", Format.groupSummary(1, 0, connected = true))
+        assertEquals("Grupo · 5 compañeros", Format.groupSummary(5, 0, connected = true))
+        assertEquals("Grupo · 5 compañeros (1 sin señal)", Format.groupSummary(5, 1, connected = true))
     }
 }

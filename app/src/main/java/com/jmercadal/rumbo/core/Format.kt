@@ -36,11 +36,14 @@ object Format {
         else -> "hace ${seconds / 3600} h"
     }
 
-    /** Resumen de un grupo para la notificación: «Grupo · 3 compañeros». */
-    fun groupSummary(members: Int, connected: Boolean): String = when {
-        !connected -> "Grupo · sin conexión"
-        members == 0 -> "Grupo · esperando compañeros"
-        members == 1 -> "Grupo · 1 compañero"
-        else -> "Grupo · $members compañeros"
+    /** Resumen de un grupo para la notificación: «Grupo · 3 compañeros (1 sin señal)». */
+    fun groupSummary(members: Int, silent: Int, connected: Boolean): String {
+        val base = when {
+            !connected -> return "Grupo · sin conexión"
+            members == 0 -> return "Grupo · esperando compañeros"
+            members == 1 -> "Grupo · 1 compañero"
+            else -> "Grupo · $members compañeros"
+        }
+        return if (silent > 0) "$base ($silent sin señal)" else base
     }
 }

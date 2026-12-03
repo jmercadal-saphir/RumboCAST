@@ -62,7 +62,10 @@ class RideService : Service() {
                 buildList {
                     if (rec.isRecording) add("Grabando · ${Format.distance(rec.distanceMeters)}")
                     if (nav != null) add(if (nav.isOffTrack) "Fuera del track" else "Faltan ${Format.distance(nav.remainingMeters)}")
-                    if (group != null) add(Format.groupSummary(group.members.size, group.isConnected))
+                    if (group != null) {
+                        val silent = group.members.count { it.isStale(group.updatedAtMillis) }
+                        add(Format.groupSummary(group.members.size, silent, group.isConnected))
+                    }
                 }.joinToString("  ·  ").ifEmpty { "Ubicación activa" }
             }.distinctUntilChanged().conflate().collect { text ->
                 lastText = text
