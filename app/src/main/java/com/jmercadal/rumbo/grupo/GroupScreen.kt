@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.android.gms.common.moduleinstall.ModuleInstall
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -92,6 +95,14 @@ private fun JoinContent(snackbar: SnackbarHostState) {
     val scope = rememberCoroutineScope()
     var name by rememberSaveable { mutableStateOf(RideSession.prefs.riderName) }
     var code by rememberSaveable { mutableStateOf("") }
+    val scanner = remember {
+        GmsBarcodeScanning.getClient(context, GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
+    }
+    // El lector de QR es un módulo de Google Play Services que se descarga la primera vez:
+    // se pide ya, para que esté listo cuando se pulse «Escanear QR».
+    LaunchedEffect(Unit) {
+        runCatching { ModuleInstall.getClient(context).installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build()) }
+    }
 
     fun join(raw: String) {
         val clean = GroupCode.normalize(raw)
@@ -160,8 +171,7 @@ private fun JoinContent(snackbar: SnackbarHostState) {
                     Button(onClick = { join(code) }, modifier = Modifier.weight(1f)) { Text("Unirme") }
                     OutlinedButton(
                         onClick = {
-                            val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
-                            GmsBarcodeScanning.getClient(context, options).startScan()
+                            scanner.startScan()
                                 .addOnSuccessListener { barcode ->
                                     val scanned = barcode.rawValue.orEmpty()
                                     if (GroupCode.normalize(scanned) != null) {
@@ -172,7 +182,9 @@ private fun JoinContent(snackbar: SnackbarHostState) {
                                     }
                                 }
                                 .addOnFailureListener {
-                                    scope.launch { snackbar.showSnackbar("No se pudo abrir el lector de QR") }
+                                    scope.launch {
+                                        snackbar.showSnackbar("El lector de QR todavía se está descargando (Google Play Services). Prueba en un momento o escribe el código.")
+                                    }
                                 }
                         },
                         modifier = Modifier.weight(1f),
