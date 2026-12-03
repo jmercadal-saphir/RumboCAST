@@ -8,7 +8,7 @@ Solo Android. Se instala una vez y funciona para siempre: no caduca como las app
 
 | Función | Detalle |
 |---|---|
-| Mapa | Topográfico IGN (MTN25/50), Callejero IGN, Ortofoto PNOA y OpenTopoMap. Tu posición con flecha de rumbo, con el norte arriba o girando con la marcha. Si mueves el mapa aparece **Centrar** (como en Google Maps) y, navegando, vuelve a centrarse solo a los 15 s. |
+| Mapa | Topográfico IGN (MTN25/50), Callejero IGN, Ortofoto PNOA y OpenTopoMap. Tu posición con flecha de rumbo, con el norte arriba o girando con la marcha. Si mueves el mapa aparece **Centrar** (como en Google Maps) y, navegando, vuelve a centrarse solo a los 15 s (también después de ver el track entero o a todo el grupo). |
 | Tracks GPX | Importar desde la app, o abrir un `.gpx` desde el gestor de archivos, WhatsApp o el correo. Lista con distancia y desnivel; compartir y borrar. |
 | Navegación | Seguir un track (o al revés): distancia hecha y restante, barra de progreso, **aviso con vibración y pitido al salirte** (> 60 m) y al volver. Pantalla siempre encendida. |
 | Mapas offline | Descargar el **pasillo alrededor del track** (1–10 km de ancho) o la zona visible, eligiendo capa IGN y detalle. Calcula antes cuántas teselas y MB son. |
@@ -73,7 +73,7 @@ Las capas del IGN solo cubren España.
 El simulador mete en un grupo a varios pilotos de mentira que recorren un GPX (uno se queda sin cobertura a mitad). Usa el mismo código de protocolo y conexión que la app:
 
 ```powershell
-.gradlew :simulador:run --args="K7PXM2QD C:uta	rack.gpx 4 1800"   # código, GPX, pilotos, segundos
+.\gradlew :simulador:run --args="K7PXM2QD C:\ruta\track.gpx 4 1800"   # código, GPX, pilotos, segundos
 ```
 
 Crea el grupo en el móvil o el emulador, pon su código y en unos segundos aparecen los compañeros.
