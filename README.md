@@ -88,3 +88,13 @@ Crea el grupo en el móvil o el emulador, pon su código y en unos segundos apar
 ## Origen
 
 Proyecto escrito desde cero (diciembre 2026). No contiene código, recursos ni nombres de EnduLink / motillOS, cuya licencia no permite reutilizarlos.
+
+## Manual
+
+El manual de uso, con capturas, está en [manual/RumboCAST-manual.pdf](manual/RumboCAST-manual.pdf). Para regenerarlo después de cambiar `manual/manual.md` o las capturas de `manual/shots/` (hace falta Node y Microsoft Edge):
+
+```powershell
+cd manual
+npm install
+node build-pdf.mjs
+```

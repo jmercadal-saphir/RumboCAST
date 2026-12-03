@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="72" height="72">
+  <!-- El icono de la app (res/drawable/ic_launcher_foreground.xml) sobre su fondo. -->
+  <rect x="18" y="18" width="72" height="72" fill="#15191D"/>
+  <path d="M54,27a27,27 0 1,1 0,54a27,27 0 1,1 0,-54" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+  <path d="M54,32 L62,54 L46,54 Z" fill="#FF8A1F"/>
+  <path d="M54,76 L62,54 L46,54 Z" fill="#D9DDE1"/>
+</svg>

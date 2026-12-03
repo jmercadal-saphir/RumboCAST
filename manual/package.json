@@ -1,0 +1,13 @@
+{
+  "name": "rumbocast-manual",
+  "private": true,
+  "type": "module",
+  "description": "Genera el manual de RumboCAST en PDF",
+  "scripts": {
+    "pdf": "node build-pdf.mjs"
+  },
+  "dependencies": {
+    "marked": "^15.0.12",
+    "playwright-core": "^1.65.2"
+  }
+}
